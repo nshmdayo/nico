@@ -1,0 +1,53 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  rss-dashboard
+
+  Sample SAM Template for rss-dashboard
+
+Globals:
+  Function:
+    Timeout: 5
+
+Resources:
+  RssDashboardFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: cmd/server/
+      Handler: main
+      Runtime: go1.x
+      Architectures:
+        - x86_64
+      Events:
+        CatchAll:
+          Type: Api
+          Properties:
+            Path: /{proxy+}
+            Method: ANY
+    Metadata:
+      BuildMethod: go1.x
+
+  RssFeedsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: rss-feeds
+      AttributeDefinitions:
+        - AttributeName: url
+          AttributeType: S
+      KeySchema:
+        - AttributeName: url
+          KeyType: HASH
+      ProvisionedThroughput:
+        ReadCapacityUnits: 5
+        WriteCapacityUnits: 5
+
+Outputs:
+  RssDashboardApi:
+    Description: "API Gateway endpoint URL for Prod stage for RSS Dashboard function"
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/"
+  RssDashboardFunction:
+    Description: "RSS Dashboard Lambda Function ARN"
+    Value: !GetAtt RssDashboardFunction.Arn
+  RssDashboardFunctionIamRole:
+    Description: "Implicit IAM Role created for RSS Dashboard function"
+    Value: !GetAtt RssDashboardFunctionRole.Arn
